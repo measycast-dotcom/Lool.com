@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Para o meu amor ❤️</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html {
+            height: -webkit-fill-available;
+            background: #FFD1DC;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #FFD1DC;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            height: -webkit-fill-available;
+            color: #333;
+        }
+
+        #gameCanvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .box {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px 25px;
+            border-radius: 25px;
+            width: 85%;
+            max-width: 380px;
+            box-shadow: 0 10px 30px rgba(230, 0, 92, 0.15);
+            z-index: 10;
+            position: relative;
+            text-align: center;
+            /* Transition só para slide, sem animation para não conflituar */
+            transition: transform 1.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 1.5s ease;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+            will-change: transform, opacity;
+            animation: floatBox 4s ease-in-out infinite;
+        }
+
+        @keyframes floatBox {
+            0%, 100% { transform: translateY(0px); }
+            50%       { transform: translateY(-10px); }
+        }
+
+        /* Quando animação está pausada, o slide funciona */
+        .box.animating {
+            animation: none !important;
+        }
+
+        .slide-out {
+            transform: translateX(-150vw) !important;
+            opacity: 0 !important;
+        }
+
+        .slide-in-prepare {
+            transform: translateX(150vw) !important;
+            opacity: 0 !important;
+            transition: none !important;
+        }
+
+        h1 { color: #e6005c; font-size: 24px; margin-bottom: 15px; }
+        h2 { color: #e6005c; font-size: 20px; line-height: 1.4; margin-bottom: 15px; }
+        p  { font-size: 16px; line-height: 1.6; color: #444; margin-bottom: 15px; }
+
+        .btn-row {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .btn-row-horizontal {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        button {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 50px;
+            background: #ff4d88;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(255, 77, 136, 0.3);
+            width: 100%;
+            max-width: 280px;
+            animation: floatBtn 3s ease-in-out infinite;
+            transition: transform 0.15s;
+            -webkit-appearance: none;
+            appearance: none;
+            touch-action: manipulation;
+        }
+
+        button:active { transform: scale(0.95) !important; }
+
+        button:nth-child(1) { animation-delay: 0s; }
+        button:nth-child(2) { animation-delay: 0.5s; }
+        button:nth-child(3) { animation-delay: 1s; }
+
+        @keyframes floatBtn {
+            0%, 100% { transform: translateY(0px); }
+            50%       { transform: translateY(-4px); }
+        }
+
+        #btn-nao {
+            background: #888;
+            max-width: 100px;
+            animation: none !important;
+            z-index: 9999;
+            touch-action: manipulation;
+            transition: left 0.3s ease, top 0.3s ease;
+        }
+        #btn-sim { max-width: 100px; }
+
+        .envelope-wrapper {
+            width: 140px; height: 90px;
+            background: #ff4d88;
+            margin: 20px auto 10px auto;
+            position: relative;
+            cursor: pointer;
+            border-radius: 0 0 8px 8px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 5px 15px rgba(255, 77, 136, 0.4);
+            animation: pulse 1.5s infinite;
+            touch-action: manipulation;
+        }
+        .envelope-wrapper::before {
+            content: ''; position: absolute;
+            top: -60px; left: 0;
+            border-left: 70px solid transparent;
+            border-right: 70px solid transparent;
+            border-bottom: 60px solid #ff4d88;
+        }
+        .heart-seal { font-size: 35px; pointer-events: none; }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50%       { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="game" class="box">
+    <h1>ISAURA MAHINGA</h1>
+    <p>Queres começar a nossa missão especial? ❤️</p>
+    <div class="btn-row-horizontal">
+        <button id="btn-sim" data-action="passo1">SIM</button>
+        <button id="btn-nao" data-action="moverNao">NÃO</button>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// CANVAS — Corações e Fogos
+// ==========================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+
+function resize() {
+    width  = canvas.width  = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function() { setTimeout(resize, 300); });
+resize();
+
+let chuva = [], fogos = [], particulasTexto = [], mostrarTextoFinal = false;
+
+function criarGota() {
+    return {
+        x: Math.random() * width, y: -20,
+        size: Math.random() * 6 + 4,
+        speedY: Math.random() * 2 + 1,
+        speedX: Math.sin(Math.random() * Math.PI) * 0.5,
+        color: Math.random() > 0.5 ? '#ff4d88' : '#ff80ab'
+    };
+}
+
+function drawHeartShape(x, y, size, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x, y-size, x-size*1.5, y-size, x-size*1.5, y);
+    ctx.bezierCurveTo(x-size*1.5, y+size, x, y+size*1.5, x, y+size*2);
+    ctx.bezierCurveTo(x, y+size*1.5, x+size*1.5, y+size, x+size*1.5, y);
+    ctx.bezierCurveTo(x+size*1.5, y-size, x, y-size, x, y);
+    ctx.fill();
+}
+
+function criarFogoArtificioCoracao(cx, cy) {
+    for (let i = 0; i < 150; i++) {
+        let t  = Math.random() * Math.PI * 2;
+        let r  = Math.random() * 0.3 + 0.7;
+        let hx = 16 * Math.pow(Math.sin(t), 3);
+        let hy = -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
+        fogos.push({
+            x: cx, y: cy,
+            vx: hx*r*0.4, vy: hy*r*0.4,
+            alpha: 1,
+            color: Math.random() > 0.5 ? '#ff4d88' : '#e6005c',
+            size: Math.random() * 3 + 2
+        });
+    }
+}
+
+function gerarParticulasTexto() {
+    let tCanvas = document.createElement('canvas');
+    tCanvas.width = width; tCanvas.height = height;
+    let tCtx = tCanvas.getContext('2d');
+    tCtx.font = "bold 40px 'Segoe UI', Arial";
+    tCtx.textAlign = "center";
+    tCtx.fillStyle = "black";
+    tCtx.fillText("EU TE AMO ❤️", width/2, height/2);
+    let data = tCtx.getImageData(0, 0, width, height).data;
+    let targets = [];
+    for (let i = 0; i < data.length; i += 16) {
+        if (data[i+3] > 128) targets.push({ x: (i/4)%width, y: Math.floor((i/4)/width) });
+    }
+    targets.forEach(t => {
+        particulasTexto.push({
+            x: Math.random()*width, y: height+Math.random()*100,
+            tx: t.x, ty: t.y, c: '#e6005c',
+            speed: Math.random()*0.05+0.02
+        });
+    });
+    mostrarTextoFinal = true;
+}
+
+function loopCanvas() {
+    ctx.clearRect(0, 0, width, height);
+    if (chuva.length < 40) chuva.push(criarGota());
+    chuva.forEach((p, i) => {
+        p.y += p.speedY; p.x += p.speedX;
+        drawHeartShape(p.x, p.y, p.size, p.color);
+        if (p.y > height + 20) chuva[i] = criarGota();
+    });
+    for (let i = fogos.length-1; i >= 0; i--) {
+        let f = fogos[i];
+        f.x += f.vx; f.y += f.vy; f.vy += 0.05; f.alpha -= 0.01;
+        ctx.globalAlpha = Math.max(0, f.alpha);
+        drawHeartShape(f.x, f.y, f.size, f.color);
+        if (f.alpha <= 0) fogos.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+    if (mostrarTextoFinal) {
+        particulasTexto.forEach(p => {
+            p.x += (p.tx-p.x)*p.speed; p.y += (p.ty-p.y)*p.speed;
+            ctx.fillStyle = p.c;
+            ctx.fillRect(p.x, p.y, 2.5, 2.5);
+        });
+    }
+    requestAnimationFrame(loopCanvas);
+}
+loopCanvas();
+
+// ==========================================
+// EVENT DELEGATION
+// ==========================================
+const gameBox = document.getElementById("game");
+
+function handleAction(action) {
+    switch(action) {
+        case 'moverNao':   moverNao();       break;
+        case 'passo1':     historiaPasso1(); break;
+        case 'passo2':     historiaPasso2(); break;
+        case 'passo3':     historiaPasso3(); break;
+        case 'passo4':     historiaPasso4(); break;
+        case 'passo5':     historiaPasso5(); break;
+        case 'envelope':   abrirEnvelope();  break;
+        case 'final':      mostrarFinal();   break;
+        case 'granfinale': granFinale();     break;
+        case 'resp1p3':    respostaEspecifica('Pois é, mas é um irritante que tu amas e gostas das minha chatice! 🥰', historiaPasso3); break;
+        case 'resp2p3':    respostaEspecifica('O teu sorriso é a minha maior recompensa e não sabes o quanto eu fico feliz quando vejo o teu sorriso! ❤️', historiaPasso3); break;
+        case 'resp3p3':    respostaEspecifica('E vou continuar a fazer isso todos os dias e só aumenta cada dia que passa, não sei o que fiz para te ter… mas sei que não te largo 😏! ❤️', historiaPasso3); break;
+        case 'resp1p4':    respostaEspecifica('Tenho saudades das tuas fofoca o que foi já não me confias? 🤫😂', historiaPasso4); break;
+        case 'resp2p4':    respostaEspecifica('O teu sorriso tem um jeito estranho… muda o meu dia sem pedir permissão! ❤️', historiaPasso4); break;
+        case 'resp3p4':    respostaEspecifica('Porque eu nunca me canso de te ouvir, por que repitasse tudo eu vou gostar e querer te ouvir sempre! 😌❤️', historiaPasso4); break;
+        case 'resp1env':   respostaEspecifica('Não gostas do nome, mas ficas comigo querendo ou não, minha Choco Baby.! 🍫❤️', abrirEnvelope); break;
+        case 'resp2env':   respostaEspecifica('te amo minha crianca birrenta  tens uma presença que não precisa de barulho… quando estás, sente-se', abrirEnvelope); break;
+    }
+}
+
+// Evitar duplo disparo touchend + click no iOS
+let lastActionTime = 0;
+
+function onTap(e) {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    if (el.id === 'btn-nao') return;
+
+    const now = Date.now();
+    if (now - lastActionTime < 400) return;
+    lastActionTime = now;
+
+    e.preventDefault();
+    handleAction(el.dataset.action);
+}
+
+document.addEventListener('touchend', onTap, { passive: false });
+document.addEventListener('click',    onTap);
+
+// Botão NÃO — mover ao tocar ou hover
+document.addEventListener('touchstart', function(e) {
+    if (e.target.closest('#btn-nao')) moverNao();
+}, { passive: true });
+document.addEventListener('mouseover', function(e) {
+    if (e.target.closest('#btn-nao')) moverNao();
+});
+
+// ==========================================
+// FUNÇÕES DO JOGO
+// ==========================================
+function moverNao() {
+    const btnNao = document.getElementById('btn-nao');
+    if (!btnNao) return;
+    if (btnNao.parentNode !== document.body) document.body.appendChild(btnNao);
+    btnNao.style.position  = 'fixed';
+    btnNao.style.zIndex    = '9999';
+    btnNao.style.animation = 'none';
+
+    // Dimensões fixas para garantir que nunca sai do ecrã
+    const BW = 105, BH = 52, margin = 15;
+    const maxLeft = window.innerWidth  - BW - margin;
+    const maxTop  = window.innerHeight - BH - margin;
+    btnNao.style.left = Math.max(margin, Math.floor(Math.random() * maxLeft)) + 'px';
+    btnNao.style.top  = Math.max(margin, Math.floor(Math.random() * maxTop))  + 'px';
+}
+
+function updateScreen(html) {
+    // CORREÇÃO iOS: parar a animação floatBox antes do slide
+    gameBox.classList.add('animating');
+    gameBox.classList.add('slide-out');
+
+    setTimeout(() => {
+        gameBox.innerHTML = html;
+        gameBox.classList.remove('slide-out');
+        gameBox.classList.add('slide-in-prepare');
+        void gameBox.offsetWidth; // força reflow no Safari
+        gameBox.classList.remove('slide-in-prepare');
+
+        // Restaurar floatBox depois do slide entrar
+        setTimeout(() => {
+            gameBox.classList.remove('animating');
+        }, 2000);
+    }, 1800);
+}
+
+function respostaEspecifica(mensagem, proximaFuncao) {
+    updateScreen(`<h2>${mensagem}</h2>`);
+    setTimeout(proximaFuncao, 5000);
+}
+
+function historiaPasso1() {
+    const btnNao = document.getElementById('btn-nao');
+    if (btnNao) btnNao.remove();
+    updateScreen(`
+        <h2>Para ti ❤️</h2>
+        <p><strong>Amar você é a jornada mais linda que já vivi.</strong><br>
+        Cada detalhe teu faz a vida valer a pena, e eu sei que ainda havera bons momentos para nós.</p>
+        <div class="btn-row">
+            <button data-action="passo2">Continuar ❤️</button>
+        </div>
+    `);
+}
+
+function historiaPasso2() {
+    updateScreen(`
+        <h2>Já que me conheces bem... O que eu faço melhor? 😂</h2>
+        <div class="btn-row">
+            <button data-action="resp1p3">Ser irritante 😏</button>
+            <button data-action="resp2p3">Fazer-te rir 😂</button>
+            <button data-action="resp3p3">Amar cada detalhe teu ❤️</button>
+        </div>
+    `);
+}
+
+function historiaPasso3() {
+    updateScreen(`
+        <h2>E de todos os momentos, qual é o teu favorito?</h2>
+        <div class="btn-row">
+            <button data-action="resp1p4">As nossas fofocas 😏</button>
+            <button data-action="resp2p4">As risadas sem fim 😂</button>
+            <button data-action="resp3p4">As conversas infinitas ❤️</button>
+        </div>
+    `);
+}
+
+function historiaPasso4() {
+    updateScreen(`
+        <h2>Sabes uma coisa engraçada?</h2>
+        <p>Mesmo quando mandas em mim, eu gosto! Não vou obedecer mas eu gosto minha chef ❤️</p>
+        <div class="btn-row">
+            <button data-action="passo5">Ai é? 😏</button>
+        </div>
+    `);
+}
+
+function historiaPasso5() {
+    updateScreen(`
+        <h2>Sendo assim... Responde sinceramente:</h2>
+        <p>Quem é a minha favorita no mundo?</p>
+        <div class="btn-row">
+            <button data-action="resp1env">Chocotona! ❤️</button>
+            <button data-action="resp2env">Minha neném! ❤️</button>
+        </div>
+    `);
+}
+
+function abrirEnvelope() {
+    updateScreen(`
+        <h2>Tens uma carta amor!</h2>
+        <div class="envelope-wrapper" data-action="final">
+            <div class="heart-seal">✉️</div>
+        </div>
+        <p style="font-size:14px;margin-top:5px;">(Clica no envelope para abrir)</p>
+    `);
+}
+
+function mostrarFinal() {
+    updateScreen(`
+        <h2>Minha Morena ❤️</h2>
+        <p style="font-style:italic;font-size:15px;margin:15px 0;">" A verdade é que quem ganhou o mundo fui eu quando te conheci. Amo-te nas pequenas coisas, nas tuas manias e até quando és chata e uma grande confundidora kkk, tens alguem que te ama muito, capaz de fazer muito por ti, e tem planos de vida para contigo, te amo e sem palavras para explicar o quanto ."</p>
+        <p><strong>Queres continuar esta história comigo?</strong></p>
+        <div class="btn-row">
+            <button data-action="granfinale">SIM! PARA SEMPRE ❤️</button>
+        </div>
+    `);
+}
+
+function granFinale() {
+    gameBox.classList.add('animating');
+    gameBox.classList.add('slide-out');
+    setTimeout(() => { gameBox.style.display = 'none'; }, 2000);
+    setTimeout(() => {
+        criarFogoArtificioCoracao(width/2, height/2 - 50);
+        setTimeout(() => criarFogoArtificioCoracao(width/2, height/2), 500);
+        setTimeout(gerarParticulasTexto, 1500);
+    }, 1000);
+}
+</script>
+</body>
+</html>
